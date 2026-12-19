@@ -198,7 +198,9 @@ const fmtShort = d => `${pad(d.getDate())}.${pad(d.getMonth()+1)}`;
 const sim = new URLSearchParams(location.search).get("t");   // ?t=2026-10-12T09:15 для перевірки
 const getNow = () => sim ? new Date(sim) : new Date();
 
-const weekHasData = m => [0,1,2,3,4].some(i => SCHEDULE[keyOf(addDays(m,i))]);
+const BREAKS = [{from:"2026-12-21", to:"2027-01-03", text:"❄️ З 21.12 до 03.01 — самостійна робота (підготовка до складання заходів контролю). Пар немає."}];
+const inBreak = k => BREAKS.some(x => k >= x.from && k <= x.to);
+const weekHasData = m => [0,1,2,3,4].some(i => { const k = keyOf(addDays(m,i)); return SCHEDULE[k] || inBreak(k); });
 const firstDataDay = m => { for (let i=0;i<5;i++){ const k = keyOf(addDays(m,i)); if (SCHEDULE[k]) return k; } return keyOf(m); };
 
 let weekStart = mondayOf(getNow());
@@ -235,7 +237,6 @@ const tagHtml = l => l.tag ? `<div class="tag">${esc(l.tag)}</div>` : "";
 
 
 // ---- Перерви в розкладі (плашка) ----
-const BREAKS = [{from:"2026-12-21", to:"2027-01-03", text:"❄️ З 21.12 до 03.01 — самостійна робота (підготовка до складання заходів контролю). Пар немає."}];
 function brkHtml(){
   const k = (typeof selected==="string" && selected) || keyOf(getNow()), b = BREAKS.find(x => k >= x.from && k <= x.to);
   return b ? `<div class="brk">${esc(b.text)}</div>` : "";
@@ -321,8 +322,10 @@ function render(){
   } else {
     hero = `<div class="hero"><div class="label">Розклад</div><h2>Найближчих пар немає</h2></div>`;
   }
+  const brk = brkHtml(), noMore = !cur && !up;
+  if (brk && noMore) hero = "";   // плашка вже все пояснює
   $("hero").innerHTML = hero;
-  $("brk").innerHTML = brkHtml();
+  $("brk").innerHTML = brk;
 
   $("list").innerHTML = lessons.length ? lessons.map(l => {
     let cls = "";
@@ -338,7 +341,7 @@ function render(){
         <div class="s">${esc(l.teacher)}</div>
         ${l.place ? `<div class="s">📍 ${esc(l.place)}</div>` : ""}
         <div class="links">${links(l,"lk")}</div></div></div>`;
-  }).join("") : `<div class="empty">Пар немає</div>`;
+  }).join("") : (noMore ? "" : `<div class="empty">Пар немає</div>`);
 }
 
 function shiftWeek(n){
